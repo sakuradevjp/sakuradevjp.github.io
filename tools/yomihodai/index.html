@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>読み放題検索｜Kindle+（旧Kindle Unlimited）の本を売れている順・新しい順で探す</title>
+<meta name="description" content="Kindle+（旧Kindle Unlimited）の読み放題の本だけを、ジャンル別に売れている順・新しい順・評価の高い順で、Amazon の検索結果として開けます。">
+<link rel="canonical" href="https://sakuradevjp.github.io/tools/yomihodai/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="読み放題検索｜Kindle+（旧Kindle Unlimited）の本を売れている順で">
+<meta property="og:description" content="Kindle+（旧Kindle Unlimited）の読み放題の本だけを、ジャンル別に売れている順・新しい順で開けます。">
+<meta property="og:url" content="https://sakuradevjp.github.io/tools/yomihodai/">
+<!-- 仕様は docs/仕様.md（公開面には出さない） -->
+<style>
+  :root {
+    --paper:#f6f1e7; --paper2:#efe7d6; --card:#fffdf8; --ink:#26221d; --ink2:#6b6155;
+    --brand:#1d3b34; --brand2:#2b5a4f; --gold:#b98a3e; --line:rgba(38,34,29,.12); --shadow:0 1px 2px rgba(38,34,29,.06), 0 6px 18px rgba(38,34,29,.07);
+    --serif:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif JP","BIZ UDPMincho",serif;
+    --sans:"BIZ UDPGothic","Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper:#171512; --paper2:#1f1c18; --card:#25211c; --ink:#efe8db; --ink2:#a99e8e;
+      --brand:#0f201c; --brand2:#3f7a6c; --gold:#d4a65a; --line:rgba(239,232,219,.12); --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25); }
+  }
+  [hidden] { display:none !important; }   /* 下の display 指定が hidden を打ち消さないように（決まり8） */
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  .wrap { width:min(1040px,100%); margin:0 auto; padding:0 20px; }
+
+  /* 看板 */
+  .bar { background:var(--brand); color:#f3ead8; }
+  .bar .wrap { display:flex; align-items:center; gap:14px; height:60px; }
+  .logo { display:flex; align-items:center; gap:10px; margin:0; font-family:var(--serif); font-size:22px; font-weight:700; letter-spacing:.12em; white-space:nowrap; }
+  .logo .mark { display:inline-grid; place-items:center; width:30px; height:30px; border:1.5px solid var(--gold); color:var(--gold); border-radius:4px; font-size:16px; letter-spacing:0; }
+  .bar .tag { font-size:12px; opacity:.7; letter-spacing:.08em; }
+  .bar .pr { margin-left:auto; font-size:11px; padding:3px 10px; border:1px solid rgba(243,234,216,.35); border-radius:999px; opacity:.85; white-space:nowrap; }
+
+  /* 入口 */
+  .hero { background:linear-gradient(180deg, var(--paper2), var(--paper)); border-bottom:1px solid var(--line); }
+  .hero .wrap { padding-top:44px; padding-bottom:36px; }
+  .kicker { margin:0 0 10px; font-size:13px; color:var(--gold); font-weight:bold; letter-spacing:.12em; }
+  .catch { margin:0; font-family:var(--serif); font-size:clamp(26px, 4.4vw, 40px); line-height:1.4; letter-spacing:.04em; font-weight:700; }
+  .lead { margin:14px 0 26px; max-width:40em; color:var(--ink2); font-size:15px; line-height:1.9; }
+  form { display:flex; background:var(--card); border:1px solid var(--line); border-radius:999px; box-shadow:var(--shadow); padding:6px; max-width:720px; }
+  form:focus-within { border-color:var(--brand2); }
+  input[type=search] { flex:1; min-width:0; font:inherit; font-size:17px; padding:10px 18px; border:0; background:transparent; color:inherit; outline:none; }
+  button { font:inherit; cursor:pointer; border:0; color:inherit; background:none; }
+  .go { font-size:16px; font-weight:bold; padding:10px 28px; border-radius:999px; background:var(--brand); color:#fff; letter-spacing:.1em; }
+  .go:hover { background:var(--brand2); }
+
+  /* 条件 */
+  .conds { display:flex; flex-wrap:wrap; gap:18px 36px; margin-top:24px; }
+  .cond h2 { margin:0 0 8px; font-size:12px; color:var(--ink2); font-weight:bold; letter-spacing:.14em; }
+  .seg { display:inline-flex; flex-wrap:wrap; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .seg .opt { font-size:14px; padding:7px 16px; border-radius:999px; color:var(--ink2); }
+  .seg .opt.on { background:var(--brand); color:#fff; font-weight:bold; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chips .opt { font-size:14px; padding:7px 14px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink2); }
+  .chips .opt.on { border-color:var(--gold); color:var(--ink); background:color-mix(in srgb, var(--gold) 14%, var(--card)); font-weight:bold; }
+  .chips .opt.on::before { content:'✓ '; color:var(--gold); }
+
+  .keep { margin:26px 0 0; padding:12px 16px; max-width:720px; border-left:3px solid var(--gold); background:color-mix(in srgb, var(--gold) 9%, transparent); font-size:14px; line-height:1.8; }
+  .keep .how { color:var(--ink2); font-size:13px; }
+  .keep .bmk { margin-left:6px; font-size:13px; font-weight:bold; padding:5px 14px; border-radius:999px; border:1px solid var(--gold); color:var(--ink); background:var(--card); white-space:nowrap; }
+  .keep .bmk:hover { background:color-mix(in srgb, var(--gold) 18%, var(--card)); }
+  .keytip { display:block; margin:10px 0 2px; font-size:17px; font-weight:bold; }
+  .keytip kbd { font:inherit; padding:2px 10px; border:1px solid var(--line); border-bottom-width:3px; border-radius:6px; background:var(--card); }
+
+  /* 棚 */
+  section { padding:40px 0 8px; }
+  .sh { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; margin:0 0 18px; padding-bottom:10px; border-bottom:2px solid var(--ink); }
+  .sh h2 { margin:0; font-family:var(--serif); font-size:24px; letter-spacing:.08em; }
+  .sh span { font-size:13px; color:var(--ink2); }
+  .genres { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px; }
+  .genre { position:relative; display:flex; align-items:center; gap:12px; min-height:72px; padding:12px 14px 12px 20px; text-align:left;
+    background:var(--card); border:1px solid var(--line); border-radius:6px; box-shadow:var(--shadow); transition:transform .12s, box-shadow .12s; overflow:hidden; }
+  .genre::before { content:''; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--spine); }
+  .genre:hover { transform:translateY(-2px); box-shadow:0 2px 4px rgba(38,34,29,.08), 0 12px 24px rgba(38,34,29,.12); }
+  .genre.cur { border-color:var(--spine); box-shadow:0 0 0 2px var(--spine), var(--shadow); }
+  .genre .ic { font-size:24px; width:30px; text-align:center; flex:none; }
+  .genre b { display:block; font-family:var(--serif); font-size:16px; letter-spacing:.02em; line-height:1.4; word-break:keep-all; overflow-wrap:anywhere; }
+  .genre small { display:block; font-size:11px; color:var(--ink2); margin-top:2px; }
+
+  /* ブックマーク */
+  .feature { display:grid; grid-template-columns:1fr 200px; gap:32px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:28px; box-shadow:var(--shadow); }
+  .feature p { margin:0 0 10px; line-height:1.9; font-size:14.5px; color:var(--ink2); }
+  .feature ol { margin:0 0 16px; padding-left:1.4em; line-height:1.9; font-size:14.5px; }
+  .bm { display:inline-block; padding:10px 22px; border-radius:999px; background:var(--gold); color:#fff; font-weight:bold; text-decoration:none; cursor:grab; letter-spacing:.06em; }
+  #bmVer { font-size:12px; color:var(--ink2); margin-left:10px; }
+  .mini { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; transform:rotate(-3deg); }
+  .mini i { aspect-ratio:2/3; border-radius:3px; box-shadow:0 3px 8px rgba(0,0,0,.18); }
+  .mini i:nth-child(1) { background:linear-gradient(160deg,#2b5a4f,#1d3b34); } .mini i:nth-child(2) { background:linear-gradient(160deg,#c98a3a,#9a5f20); }
+  .mini i:nth-child(3) { background:linear-gradient(160deg,#8b3a3a,#5e2424); } .mini i:nth-child(4) { background:linear-gradient(160deg,#3a4f7a,#25334f); }
+  .mini i:nth-child(5) { background:linear-gradient(160deg,#d8c6a3,#b39d74); } .mini i:nth-child(6) { background:linear-gradient(160deg,#5b6b3a,#3c4826); }
+
+  .about { columns:2 300px; column-gap:32px; font-size:14px; line-height:1.9; color:var(--ink2); }
+  .about p { margin:0 0 10px; break-inside:avoid; }
+
+  footer { margin-top:48px; background:var(--brand); color:#d9cfbd; font-size:12.5px; line-height:1.9; }
+  footer .wrap { padding-top:24px; padding-bottom:28px; }
+  footer p { margin:2px 0; }
+  footer .fl { font-family:var(--serif); font-size:16px; color:#f3ead8; letter-spacing:.12em; margin-bottom:8px; }
+
+  @media (max-width:640px) {
+    .wrap { padding:0 16px; }
+    .bar .tag { display:none; }
+    .logo { font-size:19px; }
+    .hero .wrap { padding-top:30px; padding-bottom:28px; }
+    .go { padding:10px 18px; }
+    .conds { gap:16px; }
+    .genres { grid-template-columns:1fr 1fr; gap:10px; }
+    .genre { min-height:62px; padding:10px 10px 10px 16px; gap:8px; }
+    .genre .ic { display:none; }
+    .genre b { font-size:14.5px; letter-spacing:0; }
+    .catch br { display:none; }
+    .pcOnly { display:none; }
+  }
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <h1 class="logo"><span class="mark">読</span>読み放題検索</h1>
+    <span class="tag">Kindle+（旧Kindle Unlimited）の本を探す</span>
+    <span id="pr" class="pr" hidden>本ページはプロモーション（広告）を含みます</span>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <p class="kicker">Kindle+（旧Kindle Unlimited）の本を、売れている順・新しい順で</p>
+    <p class="catch">いま売れている読み放題の本を、<br>ジャンルから一発で。</p>
+    <p class="lead">読み放題の本だけを、決まった並べ方で Amazon の検索結果として新しいタブに開きます。Amazon の読み放題のページに無い「今売れている読み放題の本」の一覧が出ます。</p>
+
+    <form id="q">
+      <input type="search" id="word" placeholder="書名・作者・テーマで探す" autocomplete="off" enterkeyhint="search" aria-label="言葉で探す">
+      <button class="go">探す</button>
+    </form>
+
+    <div class="conds">
+      <div class="cond"><h2>並べ方</h2><div class="seg" id="sorts"></div></div>
+      <div class="cond"><h2>絞り込み</h2><div class="chips" id="filters"></div></div>
+    </div>
+
+    <p class="keep">☆ <b>このページをブックマークしておくと便利です。</b>選んだ並べ方とジャンルはそのまま覚えているので、次からは開いて押すだけです。<button type="button" class="bmk" id="bmk">☆ ブックマークする</button><br>
+      <span class="how">（PC は Ctrl+D、Mac は ⌘+D、スマホはブラウザのメニューの「ブックマーク」や「ホーム画面に追加」から）</span>
+      <span class="keytip" id="keytip" hidden></span></p>
+  </div>
+</div>
+
+<main class="wrap">
+  <section>
+    <div class="sh"><h2>棚から選ぶ</h2><span>押すと、そのジャンルの読み放題の本が開きます</span></div>
+    <div class="genres" id="genres"></div>
+  </section>
+
+  <section class="pcOnly">
+    <div class="sh"><h2>表紙で見る</h2><span>PC のブラウザ用ブックマーク</span></div>
+    <div class="feature">
+      <div>
+        <p>開いた Amazon の一覧を、表紙の大きいタイルに描き直します。同じシリーズの 2巻・3巻…は一番若い巻1冊にまとめ、広告と下の方のおすすめは出しません。開いているページを並べ直すだけで、どこにも何も送りません。</p>
+        <ol>
+          <li>下のボタンを、ブラウザのブックマークバーへ<b>ドラッグ</b>して置く（出ていなければ Ctrl+Shift+B）</li>
+          <li>Amazon の一覧が開いたら、そのブックマークを押す</li>
+        </ol>
+        <a id="bm" class="bm" href="#" title="押さずに、ブックマークバーへドラッグしてください">📖 表紙で見る</a><span id="bmVer"></span>
+      </div>
+      <div class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><h2>このページについて</h2></div>
+    <div class="about">
+      <p>「シリーズの1巻だけ」は Amazon の絞り込み「シリーズ第1巻」を使っています。Amazon 側の印の付け間違いで 2巻以降が混ざることがあります（PC なら「表紙で見る」でまとめられます）。</p>
+      <p>選んだ並べ方・絞り込み・ジャンルは、このブラウザの中にだけ覚えます。</p>
+      <p>絞り込みが効かない（読み放題でない本が混ざる・並びが「おすすめ」に戻る）時は、Amazon が指定の番号を変えた可能性があります。</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="fl">読み放題検索</p>
+    <p id="assoc" hidden></p>
+    <p>Amazon、Kindle、Kindle+、Kindle Unlimited は Amazon.com, Inc. またはその関連会社の商標です。このページは Amazon の公式ページではありません。</p>
+  </div>
+</footer>
+
+<script>
+const CFG = window.KPS_CONFIG || {};
+const TAG = (CFG.TAG || '').trim();
+
+// Amazon の指定（2026-11-28 に Amazon の検索ページで確かめた値。docs/仕様.md）
+const KU = 'p_n_feature_nineteen_browse-bin:3169286051';   // Kindle+対象（いつも付ける：決まり1）
+const SORTS = [
+  ['best',   '売れている順', 'exact-aware-popularity-rank'],
+  ['new',    '新しい順',     'date-desc-rank'],
+  ['review', '評価の高い順', 'review-rank'],
+];
+const FILTERS = [
+  ['first',  'シリーズの1巻だけ',      'p_n_feature_twenty_six_browse-bin:26273855051', true],
+  ['recent', '最近出た本だけ（30日）', 'p_n_date:2275274051', false],
+  ['star4',  '★4 以上',                'p_72:2275269051', false],
+];
+const ALL = 2275256051;
+const GENRES = [
+  ['すべて', ALL, 'Kindle本 全部'], ['マンガ', 2293143051], ['ライトノベル', 2410280051],
+  ['小説', 2292699051, '文学・評論'], ['ノンフィクション', 2291791051], ['ビジネス・経済', 2291905051],
+  ['投資・お金', 2292576051, '投資・金融・会社経営'], ['科学・テクノロジー', 2293263051], ['コンピュータ・IT', 2291657051],
+  ['人文・思想', 2292095051], ['社会・政治', 2293149051], ['歴史・地理', 2293076051],
+  ['趣味・実用', 2292479051], ['暮らし・健康・子育て', 2292803051], ['医学・薬学', 2292340051],
+  ['アート・デザイン', 2291481051, 'アート・建築・デザイン'], ['スポーツ・アウトドア', 2292480051], ['旅行ガイド', 2292799051],
+  ['資格・就職', 2293536051, '資格・検定・就職'], ['外国語', 2293396051, '外国語学習・参考書'], ['絵本・児童書', 2293363051],
+  ['エンタメ', 2291568051, 'エンターテイメント'], ['雑誌', 2275257051, 'Kindle雑誌'],
+];
+
+// 棚の見た目（背表紙の色とアイコン。見た目だけ）
+const SPINES = ['#1d3b34', '#b98a3e', '#8b3a3a', '#3a4f7a', '#5b6b3a', '#7a4f6b'];
+const ICONS = { 'すべて':'📚', 'マンガ':'💬', 'ライトノベル':'✨', '小説':'🖋️', 'ノンフィクション':'📰', 'ビジネス・経済':'💼', '投資・お金':'💴',
+  '科学・テクノロジー':'🔭', 'コンピュータ・IT':'💻', '人文・思想':'🏛️', '社会・政治':'⚖️', '歴史・地理':'🗺️', '趣味・実用':'🧶',
+  '暮らし・健康・子育て':'🏠', '医学・薬学':'🩺', 'アート・デザイン':'🎨', 'スポーツ・アウトドア':'⛺', '旅行ガイド':'🧳',
+  '資格・就職':'📝', '外国語':'🌐', '絵本・児童書':'🧸', 'エンタメ':'🎬', '雑誌':'🗞️' };
+
+// 広告であることの表示（決まり8）：tag がある時だけ
+if (TAG) {
+  document.getElementById('pr').hidden = false;
+  const a = document.getElementById('assoc');
+  a.textContent = `Amazonのアソシエイトとして、${CFG.OWNER || '当サイト'}は適格販売により収入を得ています。`;
+  a.hidden = false;
+}
+
+// 選んだ物を覚える（決まり6）。読めない・書けないブラウザでも動くように
+const KEY = 'kps:v1';
+const st = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
+if (!SORTS.some(([k]) => k === st.sort)) st.sort = 'best';
+if (typeof st.f !== 'object' || !st.f) st.f = Object.fromEntries(FILTERS.map(([k,,, d]) => [k, d]));
+if (!GENRES.some(([, n]) => n === st.g)) st.g = ALL;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+
+function url(node, word) {
+  const rh = ['n:' + node, KU, ...FILTERS.filter(([k]) => st.f[k]).map(([,, v]) => v)].join(',');
+  const s = SORTS.find(([k]) => k === st.sort)[2];
+  return 'https://www.amazon.co.jp/s?i=digital-text&rh=' + encodeURIComponent(rh) + '&s=' + s
+    + (word ? '&k=' + encodeURIComponent(word) : '')
+    + (TAG ? '&tag=' + encodeURIComponent(TAG) : '');   // 決まり7：このページから開く検索結果だけに付ける
+}
+const open = (node, word) => window.open(url(node, word), '_blank', 'noopener');
+
+const $ = id => document.getElementById(id);
+function draw() {
+  $('sorts').replaceChildren(...SORTS.map(([k, label]) => {
+    const b = document.createElement('button'); b.className = 'opt' + (st.sort === k ? ' on' : ''); b.textContent = label;
+    b.onclick = () => { st.sort = k; save(); draw(); }; return b;
+  }));
+  $('filters').replaceChildren(...FILTERS.map(([k, label]) => {
+    const b = document.createElement('button'); b.className = 'opt' + (st.f[k] ? ' on' : ''); b.textContent = label;
+    b.onclick = () => { st.f[k] = !st.f[k]; save(); draw(); }; return b;
+  }));
+  $('genres').replaceChildren(...GENRES.map(([label, node, sub], i) => {
+    const b = document.createElement('button'); b.className = 'genre' + (st.g === node ? ' cur' : '');
+    b.style.setProperty('--spine', SPINES[i % SPINES.length]);
+    const ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = ICONS[label] || '📚';
+    const tx = document.createElement('span'); const nm = document.createElement('b'); nm.textContent = label; tx.append(nm);
+    if (sub) { const s = document.createElement('small'); s.textContent = sub; tx.append(s); }
+    b.append(ic, tx);
+    b.title = '言葉で探す時も、このジャンルの中を探します';
+    b.onclick = () => { st.g = node; save(); draw(); open(node, $('word').value.trim()); }; return b;
+  }));
+}
+$('q').onsubmit = e => { e.preventDefault(); open(st.g, $('word').value.trim()); };   // 決まり3
+draw();
+
+// 「☆ ブックマークする」（決まり16）：スマホは共有の画面、PC はキーの案内。ブックマークそのものはページから足せない
+const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
+function keyTip() {
+  const t = $('keytip');
+  if (!t.hidden) { t.hidden = true; return; }
+  t.replaceChildren('', Object.assign(document.createElement('kbd'), { textContent: isMac ? '⌘ + D' : 'Ctrl + D' }), ' を押すと、このページをブックマークできます');
+  t.hidden = false;
+}
+$('bmk').onclick = async () => {
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: document.title, url: location.href.split('?')[0] }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }   // 閉じた時は何もしない。失敗した時はキーの案内へ
+  }
+  keyTip();
+};
+
+// ブックマーク「📖 表紙で見る」（決まり9）：kuview.js の中身を javascript: のリンクにする。tag は付けない
+fetch('kuview.js').then(r => r.text()).then(code => {
+  const bm = $('bm');
+  bm.href = 'javascript:' + encodeURIComponent(code.replace(/^\/\*[\s\S]*?\*\/\s*/, ''));
+  bm.onclick = e => { e.preventDefault(); alert('押さずに、ブックマークバーへドラッグして置いてください。Amazon の検索結果で押すと使えます。'); };
+  $('bmVer').textContent = '版 ' + (code.match(/VER = '(\d+)'/) || [])[1];
+}).catch(() => { $('bmVer').textContent = '（中身を読めませんでした）'; });
+</script>
+</body>
+</html>
