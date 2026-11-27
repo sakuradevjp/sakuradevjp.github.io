@@ -94,8 +94,16 @@
   .mini i:nth-child(3) { background:linear-gradient(160deg,#8b3a3a,#5e2424); } .mini i:nth-child(4) { background:linear-gradient(160deg,#3a4f7a,#25334f); }
   .mini i:nth-child(5) { background:linear-gradient(160deg,#d8c6a3,#b39d74); } .mini i:nth-child(6) { background:linear-gradient(160deg,#5b6b3a,#3c4826); }
 
-  .about { columns:2 300px; column-gap:32px; font-size:14px; line-height:1.9; color:var(--ink2); }
-  .about p { margin:0 0 10px; break-inside:avoid; }
+  .cnow { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:0 0 14px; font-size:14px; }
+  .cnow span { font-size:12px; color:var(--ink2); font-weight:bold; letter-spacing:.12em; }
+  .cnow b { font-weight:bold; }
+  .fnote { align-self:center; font-size:12px; color:var(--ink2); }
+  .faq details { border-bottom:1px solid var(--line); }
+  .faq summary { cursor:pointer; padding:14px 4px; font-size:15px; font-weight:bold; list-style:none; display:flex; gap:10px; }
+  .faq summary::-webkit-details-marker { display:none; }
+  .faq summary::before { content:'＋'; color:var(--gold); flex:none; }
+  .faq details[open] summary::before { content:'－'; }
+  .faq p { margin:0 0 16px 26px; font-size:14px; line-height:1.9; color:var(--ink2); }
 
   footer { margin-top:48px; background:var(--brand); color:#d9cfbd; font-size:12.5px; line-height:1.9; }
   footer .wrap { padding-top:24px; padding-bottom:28px; }
@@ -131,8 +139,8 @@
 <div class="hero">
   <div class="wrap">
     <p class="kicker">Kindle+（旧Kindle Unlimited）の本を、売れている順・新しい順で</p>
-    <p class="catch">いま売れている読み放題の本を、<br>ジャンルから一発で。</p>
-    <p class="lead">読み放題の本だけを、決まった並べ方で Amazon の検索結果として新しいタブに開きます。Amazon の読み放題のページに無い「今売れている読み放題の本」の一覧が出ます。</p>
+    <p class="catch">読み放題の本を、Amazon の<br>売れている順でジャンルから。</p>
+    <p class="lead">読み放題の本だけに絞った Amazon の検索結果を、「売れている順」などの並べ方で新しいタブに開きます。Amazon の読み放題のページはおすすめが中心で、売れている順の一覧を出すには毎回絞り込みを選び直す必要があります。それを一回で開くための道具です。</p>
 
     <form id="q">
       <input type="search" id="word" placeholder="書名・作者・テーマで探す" autocomplete="off" enterkeyhint="search" aria-label="言葉で探す">
@@ -152,7 +160,8 @@
 
 <main class="wrap">
   <section>
-    <div class="sh"><h2>棚から選ぶ</h2><span>押すと、そのジャンルの読み放題の本が開きます</span></div>
+    <div class="sh"><h2>棚から選ぶ</h2><span>押すと、そのジャンルの読み放題の本が Amazon で開きます</span></div>
+    <p class="cnow"><span>押すと開く条件</span><b id="cnow"></b></p>
     <div class="genres" id="genres"></div>
   </section>
 
@@ -172,11 +181,20 @@
   </section>
 
   <section>
-    <div class="sh"><h2>このページについて</h2></div>
-    <div class="about">
-      <p>「シリーズの1巻だけ」は Amazon の絞り込み「シリーズ第1巻」を使っています。Amazon 側の印の付け間違いで 2巻以降が混ざることがあります（PC なら「表紙で見る」でまとめられます）。</p>
-      <p>選んだ並べ方・絞り込み・ジャンルは、このブラウザの中にだけ覚えます。</p>
-      <p>絞り込みが効かない（読み放題でない本が混ざる・並びが「おすすめ」に戻る）時は、Amazon が指定の番号を変えた可能性があります。</p>
+    <div class="sh"><h2>よくある質問</h2></div>
+    <div class="faq">
+      <details><summary>Kindle+（旧Kindle Unlimited）に入っていなくても使えますか？</summary>
+        <p>使えます。開くのは Amazon の普通の検索結果です。ただし、読み放題で読むには Kindle+ に入っている必要があります。</p></details>
+      <details><summary>押すと何が開くのですか？ なぜ Amazon が新しいタブで開くのですか？</summary>
+        <p>このページは、「Kindle+ 対象」などの条件を付けた Amazon の検索結果を開くだけの道具です。本の一覧は Amazon のページそのもので、このページが本の情報を取ってきたり保存したりはしていません。</p></details>
+      <details><summary>「シリーズの1巻だけ」とは何ですか？</summary>
+        <p>シリーズ物の1巻だけを出す Amazon の絞り込み「シリーズ第1巻」です。同じシリーズの 5巻・6巻…がずらっと並ぶのを避けられます。ただし、シリーズになっていない1冊だけの本も外れるので、最初はマンガとライトノベルの時だけ自動で入れています。押すと、自分で入れる・外すを決められます。</p></details>
+      <details><summary>読み放題でない本が混ざる・並びが「おすすめ」に戻るのですが</summary>
+        <p>Amazon が絞り込みの指定を変えた可能性があります。気付き次第、直します。</p></details>
+      <details><summary>スマホでも使えますか？</summary>
+        <p>使えます。Amazon のアプリが入っていると、アプリが開くことがあります。「表紙で見る」は PC のブラウザだけです。</p></details>
+      <details><summary>誰が作っているのですか？</summary>
+        <p>個人が作った道具で、Amazon の公式ページではありません。選んだ並べ方・絞り込み・ジャンルは、このブラウザの中にだけ覚え、どこにも送りません。</p></details>
     </div>
   </section>
 </main>
@@ -201,11 +219,12 @@ const SORTS = [
   ['review', '評価の高い順', 'review-rank'],
 ];
 const FILTERS = [
-  ['first',  'シリーズの1巻だけ',      'p_n_feature_twenty_six_browse-bin:26273855051', true],
+  ['first',  'シリーズの1巻だけ',      'p_n_feature_twenty-six_browse-bin:26273855051', 'auto'],   // twenty-six はハイフン（下線だと Amazon が無視する）
   ['recent', '最近出た本だけ（30日）', 'p_n_date:2275274051', false],
   ['star4',  '★4 以上',                'p_72:2275269051', false],
 ];
 const ALL = 2275256051;
+const AUTO_FIRST = new Set([2293143051, 2410280051]);   // 決まり5：自動の間「シリーズの1巻だけ」を入れるジャンル（マンガ・ライトノベル）
 const GENRES = [
   ['すべて', ALL, 'Kindle本 全部'], ['マンガ', 2293143051], ['ライトノベル', 2410280051],
   ['小説', 2292699051, '文学・評論'], ['ノンフィクション', 2291791051], ['ビジネス・経済', 2291905051],
@@ -233,15 +252,17 @@ if (TAG) {
 }
 
 // 選んだ物を覚える（決まり6）。読めない・書けないブラウザでも動くように
-const KEY = 'kps:v1';
+const KEY = 'kps:v2';   // v1 は「シリーズの1巻だけ」を常に入れていた形なので読まない
 const st = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 if (!SORTS.some(([k]) => k === st.sort)) st.sort = 'best';
 if (typeof st.f !== 'object' || !st.f) st.f = Object.fromEntries(FILTERS.map(([k,,, d]) => [k, d]));
+// その絞り込みが、そのジャンルで効くか（'auto' は決まり5の自動）
+const on = (k, node) => st.f[k] === 'auto' ? AUTO_FIRST.has(node) : !!st.f[k];
 if (!GENRES.some(([, n]) => n === st.g)) st.g = ALL;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 
 function url(node, word) {
-  const rh = ['n:' + node, KU, ...FILTERS.filter(([k]) => st.f[k]).map(([,, v]) => v)].join(',');
+  const rh = ['n:' + node, KU, ...FILTERS.filter(([k]) => on(k, node)).map(([,, v]) => v)].join(',');
   const s = SORTS.find(([k]) => k === st.sort)[2];
   return 'https://www.amazon.co.jp/s?i=digital-text&rh=' + encodeURIComponent(rh) + '&s=' + s
     + (word ? '&k=' + encodeURIComponent(word) : '')
@@ -256,9 +277,10 @@ function draw() {
     b.onclick = () => { st.sort = k; save(); draw(); }; return b;
   }));
   $('filters').replaceChildren(...FILTERS.map(([k, label]) => {
-    const b = document.createElement('button'); b.className = 'opt' + (st.f[k] ? ' on' : ''); b.textContent = label;
-    b.onclick = () => { st.f[k] = !st.f[k]; save(); draw(); }; return b;
+    const b = document.createElement('button'); b.className = 'opt' + (on(k, st.g) ? ' on' : ''); b.textContent = label;
+    b.onclick = () => { st.f[k] = !on(k, st.g); save(); draw(); }; return b;   // 押したら自動をやめ、押した通りにする
   }));
+  if (st.f.first === 'auto') { const n = document.createElement('span'); n.className = 'fnote'; n.textContent = '（シリーズの1巻だけは、マンガ・ラノベで自動で入ります）'; $('filters').append(n); }
   $('genres').replaceChildren(...GENRES.map(([label, node, sub], i) => {
     const b = document.createElement('button'); b.className = 'genre' + (st.g === node ? ' cur' : '');
     b.style.setProperty('--spine', SPINES[i % SPINES.length]);
@@ -267,9 +289,19 @@ function draw() {
     if (sub) { const s = document.createElement('small'); s.textContent = sub; tx.append(s); }
     b.append(ic, tx);
     b.title = '言葉で探す時も、このジャンルの中を探します';
+    b.onmouseenter = b.onfocus = () => showCond(node);   // 決まり18：乗せたジャンルの条件に変える
+    b.onmouseleave = b.onblur = () => showCond(st.g);
     b.onclick = () => { st.g = node; save(); draw(); open(node, $('word').value.trim()); }; return b;
   }));
+  showCond(st.g);
 }
+// 決まり18：押すと開く条件（例「小説 ／ 売れている順 ／ Kindle+ 対象」）
+function showCond(node) {
+  const g = GENRES.find(([, n]) => n === node)[0], w = $('word').value.trim();
+  const f = ['Kindle+ 対象', ...FILTERS.filter(([k]) => on(k, node)).map(([, label]) => label)].join('・');
+  $('cnow').textContent = [g + (w ? `（「${w}」で）` : ''), SORTS.find(([k]) => k === st.sort)[1], f].join(' ／ ');
+}
+$('word').oninput = () => showCond(st.g);
 $('q').onsubmit = e => { e.preventDefault(); open(st.g, $('word').value.trim()); };   // 決まり3
 draw();
 
