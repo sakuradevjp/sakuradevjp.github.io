@@ -48,15 +48,16 @@
   .go:hover { background:var(--brand2); }
 
   /* 条件 */
-  .conds { display:flex; flex-wrap:wrap; gap:18px 36px; margin:0 0 18px; }
+  .conds { display:flex; flex-direction:column; gap:14px; margin:0 0 14px; }   /* 決まり16：いつも上下2段（横に並べると幅の変化で段が動く） */
   .cond h2 { margin:0 0 8px; font-size:12px; color:var(--ink2); font-weight:bold; letter-spacing:.14em; }
   .seg { display:inline-flex; flex-wrap:wrap; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:3px; }
   .seg .opt { font-size:14px; padding:7px 16px; border-radius:999px; color:var(--ink2); }
-  .seg .opt.on { background:var(--brand); color:#fff; font-weight:bold; }
+  .seg .opt.on { background:var(--brand); color:#fff; }
   .chips { display:flex; flex-wrap:wrap; gap:8px; }
   .chips .opt { font-size:14px; padding:7px 14px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink2); }
-  .chips .opt.on { border-color:var(--gold); color:var(--ink); background:color-mix(in srgb, var(--gold) 14%, var(--card)); font-weight:bold; }
-  .chips .opt.on::before { content:'✓ '; color:var(--gold); }
+  .chips .opt.on { border-color:var(--gold); color:var(--ink); background:color-mix(in srgb, var(--gold) 14%, var(--card)); }
+  .chips .opt::before { content:'✓ '; color:var(--gold); visibility:hidden; }   /* ✓ の幅はいつも取っておく */
+  .chips .opt.on::before { visibility:visible; }
 
   .keep { margin:20px 0 0; padding:12px 16px; max-width:720px; border-left:3px solid var(--gold); background:color-mix(in srgb, var(--gold) 9%, transparent); font-size:14px; line-height:1.8; }
   .keep .how { color:var(--ink2); font-size:13px; }
@@ -95,7 +96,7 @@
   .cnow { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:0 0 14px; padding-top:14px; border-top:1px dashed var(--line); font-size:14px; }
   .cnow span { font-size:12px; color:var(--ink2); font-weight:bold; letter-spacing:.12em; }
   .cnow b { font-weight:bold; }
-  .fnote { align-self:center; font-size:12px; color:var(--ink2); }
+  .fnote { margin:6px 0 0; min-height:1.6em; font-size:12px; line-height:1.6; color:var(--ink2); }   /* 一言が無い時も高さを取っておく */
   .faq details { border-bottom:1px solid var(--line); }
   .faq summary { cursor:pointer; padding:14px 4px; font-size:15px; font-weight:bold; list-style:none; display:flex; gap:10px; }
   .faq summary::-webkit-details-marker { display:none; }
@@ -114,7 +115,8 @@
     .logo { font-size:19px; }
     .hero .wrap { padding-top:22px; padding-bottom:24px; }
     .go { padding:10px 18px; }
-    .conds { gap:16px; }
+    .fnote { min-height:3.2em; }   /* スマホは2行ぶん */
+    .cnow b { display:block; width:100%; min-height:3em; line-height:1.5; }   /* 条件の行もスマホは2行ぶん取っておく（決まり16） */
     .genres { grid-template-columns:1fr 1fr; gap:10px; }
     .genre { min-height:62px; padding:10px 10px 10px 16px; gap:8px; }
     .genre .ic { display:none; }
@@ -153,7 +155,7 @@
     <div class="sh"><h2>ジャンルから選ぶ</h2><span>押すと、そのジャンルの読み放題の本が Amazon で開きます</span></div>
     <div class="conds">
       <div class="cond"><h2>並べ方</h2><div class="seg" id="sorts"></div></div>
-      <div class="cond"><h2>絞り込み</h2><div class="chips" id="filters"></div></div>
+      <div class="cond"><h2>絞り込み</h2><div class="chips" id="filters"></div><p class="fnote" id="fnote"></p></div>
     </div>
     <p class="cnow"><span>押すと開く条件</span><b id="cnow"></b></p>
     <div class="genres" id="genres"></div>
@@ -277,17 +279,17 @@ function draw() {
     b.onclick = () => {   // 押したら自動をやめ、押した通りにする
       flash = '';
       if (k === 'first' && blocked('first')) {   // 決まり5：どちらか一方だけ。1巻だけを入れたら、最近出た本だけを外す
-        st.f.first = true; st.f.recent = false; flash = '（最近出た本だけを外しました。シリーズの1巻だけとは一緒に使えません）';
+        st.f.first = true; st.f.recent = false; flash = '最近出た本だけを外しました（1巻だけとは一緒に使えません）';
       } else {
         const wasFirst = on('first', st.g);
         st.f[k] = !on(k, st.g);
-        if (k === 'recent' && st.f.recent && wasFirst) flash = '（シリーズの1巻だけを外しました。最近出た本だけとは一緒に使えません）';
+        if (k === 'recent' && st.f.recent && wasFirst) flash = '1巻だけを外しました（最近出た本だけとは一緒に使えません）';
       }
       save(); draw();
     }; return b;
   }));
-  const note = flash || (st.f.first === 'auto' && !blocked('first') ? '（シリーズの1巻だけは、マンガ・ラノベで自動で入ります）' : '');
-  if (note) { const n = document.createElement('span'); n.className = 'fnote'; n.textContent = note; $('filters').append(n); }
+  const note = flash || (st.f.first === 'auto' && !blocked('first') ? 'シリーズの1巻だけは、マンガ・ラノベで自動で入ります' : '');
+  $('fnote').textContent = note;
   $('genres').replaceChildren(...GENRES.map(([label, node, sub], i) => {
     const b = document.createElement('button'); b.className = 'genre' + (st.g === node ? ' cur' : '');
     b.style.setProperty('--spine', SPINES[i % SPINES.length]);
