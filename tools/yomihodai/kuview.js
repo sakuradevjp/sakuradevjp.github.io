@@ -2,7 +2,7 @@
    ブックマーク（ブックマークレット）の中身。index.html がこのファイルを読んで「javascript:…」のリンクにする。
    今開いている Amazon の検索結果のページを、その場で描き直す。Amazon には何も取りに行かない。どこにも送らない。tag は付けない。*/
 (() => {
-  const VER = '2';   // 中身を変えたら上げる（古いブックマークか分かるように、一覧の上に出す）
+  const VER = '3';   // 中身を変えたら上げる（古いブックマークか分かるように、一覧の上に出す）
   if (location.hostname !== 'www.amazon.co.jp' || location.pathname !== '/s') { alert('Amazon の検索結果のページで押してください。'); return; }
   if (window.__kpsKu) { window.__kpsKu.show(); return; }   // 2回押した時は、描き直した一覧を出し直すだけ
 
@@ -38,6 +38,7 @@
       img:srcset[srcset.length - 1] || img?.src || '',
       star:(r.querySelector('[aria-label*="つ星のうち"]')?.getAttribute('aria-label') || '').match(/うち([\d.]+)/)?.[1] || '',
       cnt:(txt.match(/^\s*\(([\d,]+)\)\s*$/m) || [])[1] || '',
+      reviews:+((txt.match(/^\s*\(([\d,]+)\)\s*$/m) || [])[1] || '0').replace(/,/g, ''),   // レビューの件数（決まり9：50件未満は隠す）
       rank:(txt.match(/ベストセラー\d+位[^\n]*/) || [''])[0],
       total:ser ? +ser[1] : null, unit:/全\s*\d+\s*話(?:中|の)/.test(txt) ? '話' : '巻',
       name:ser ? ser[3].trim() : t.name,
@@ -45,18 +46,23 @@
     });
   });
 
-  // 2. 同じシリーズをまとめる（決まり9の1〜5）
-  const groups = [];
-  for (const it of items) {
-    const k = key(it.name);
-    const g = groups.find(g => g.k === k || (Math.min(g.k.length, k.length) >= 4 && (g.k.includes(k) || k.includes(g.k))));
-    if (g) { g.list.push(it); if (k.length < g.k.length) g.k = k; } else groups.push({ k, list:[it] });
+  // 2. 同じシリーズをまとめる（決まり9の1〜5）。レビュー50件未満の本は、まとめる前に外す（決まり9）
+  const MIN_REVIEWS = 50;
+  function group(list) {
+    const groups = [];
+    for (const it of list) {
+      const k = key(it.name);
+      const g = groups.find(g => g.k === k || (Math.min(g.k.length, k.length) >= 4 && (g.k.includes(k) || k.includes(g.k))));
+      if (g) { g.list.push(it); if (k.length < g.k.length) g.k = k; } else groups.push({ k, list:[it] });
+    }
+    return groups.map(g => {
+      const keep = g.list.reduce((a, b) => b.vol < a.vol ? b : a);   // 同じ巻なら前の方（reduce は先の物を残す）
+      return { ...keep, pos:Math.min(...g.list.map(x => x.i)), more:g.list.length - 1 };
+    }).sort((a, b) => a.pos - b.pos);
   }
-  const shown = groups.map(g => {
-    const keep = g.list.reduce((a, b) => b.vol < a.vol ? b : a);   // 同じ巻なら前の方（reduce は先の物を残す）
-    return { ...keep, pos:Math.min(...g.list.map(x => x.i)), more:g.list.length - 1, vols:g.list.map(x => x.vol).sort((a, b) => a - b) };
-  }).sort((a, b) => a.pos - b.pos);
-  const merged = items.length - shown.length;
+  const trusted = items.filter(it => it.reviews >= MIN_REVIEWS);
+  const hidden = items.length - trusted.length;
+  let showAll = false;
 
   // 3. 描き直す
   const next = document.querySelector('a.s-pagination-next')?.href;
@@ -78,6 +84,7 @@
     #kpsKu .bk { display:flex; flex-direction:column; text-decoration:none; color:inherit; background:#fffaf0; border-radius:12px;
       overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.08); }
     #kpsKu .bk:hover { outline:3px solid #c98a3a; }
+    #kpsKu .bk.few { opacity:.55; }
     #kpsKu .cv { aspect-ratio:2/3; background:#e8dfcc; display:flex; align-items:center; justify-content:center; }
     #kpsKu .cv img { width:100%; height:100%; object-fit:contain; }
     #kpsKu .tx { padding:10px 12px 12px; font-size:15px; line-height:1.45; }
@@ -89,23 +96,38 @@
     #kpsKu .foot small { display:block; opacity:.6; margin-top:8px; font-size:13px; }`;
   const head = el('div', 'top');
   const h1 = el('h1', '', '📖 ' + (q ? `「${q}」の読み放題` : '読み放題の一覧'));
-  h1.append(el('small', '', `${shown.length} 冊` + (merged ? `（同じシリーズの ${merged} 冊をまとめました）` : '') + `　・表紙で見る v${VER}`));
+  const info = el('small');
+  h1.append(info);
+  const toggle = el('button'); toggle.onclick = () => { showAll = !showAll; draw(); };
   const back = el('button', '', 'Amazon の一覧に戻す'); back.onclick = () => hide();
-  head.append(h1, back);
+  head.append(h1);
+  if (hidden) head.append(toggle);
+  head.append(back);
   const grid = el('div', 'grid');
-  for (const b of shown) {
-    const a = el('a', 'bk'); a.href = b.href; a.target = '_blank'; a.rel = 'noopener';
-    const cv = el('div', 'cv'); if (b.img) { const im = el('img'); im.src = b.img; im.alt = ''; im.loading = 'lazy'; cv.append(im); }
-    const tx = el('div', 'tx');
-    tx.append(el('div', 'tt', b.title));
-    if (b.by) tx.append(el('div', 'sub', b.by));
-    if (b.star) tx.append(el('div', 'sub', `★${b.star}` + (b.cnt ? `（${b.cnt}）` : '')));
-    if (b.rank) tx.append(el('div', 'sub', b.rank));
-    if (b.total) tx.append(el('span', 'tag g', `全${b.total}${b.unit}`));
-    if (b.more) tx.append(el('span', 'tag', `ほか ${b.more} 冊をまとめた`));
-    a.append(cv, tx); grid.append(a);
+  function draw() {
+    const shown = group(showAll ? items : trusted);
+    const merged = (showAll ? items.length : trusted.length) - shown.length;
+    info.textContent = `${shown.length} 冊` + (merged ? `（同じシリーズの ${merged} 冊をまとめました）` : '')
+      + (hidden && !showAll ? `・レビュー${MIN_REVIEWS}件未満の ${hidden} 冊を隠しています` : '') + `　・表紙で見る v${VER}`;
+    toggle.textContent = showAll ? `レビュー${MIN_REVIEWS}件未満を隠す` : '隠した本も出す';
+    grid.replaceChildren();
+    for (const b of shown) {
+      const a = el('a', 'bk' + (b.reviews < MIN_REVIEWS ? ' few' : '')); a.href = b.href; a.target = '_blank'; a.rel = 'noopener';
+      const cv = el('div', 'cv'); if (b.img) { const im = el('img'); im.src = b.img; im.alt = ''; im.loading = 'lazy'; cv.append(im); }
+      const tx = el('div', 'tx');
+      tx.append(el('div', 'tt', b.title));
+      if (b.by) tx.append(el('div', 'sub', b.by));
+      tx.append(el('div', 'sub', b.star ? `★${b.star}` + (b.cnt ? `（${b.cnt}）` : '') : 'レビューなし'));
+      if (b.rank) tx.append(el('div', 'sub', b.rank));
+      if (b.total) tx.append(el('span', 'tag g', `全${b.total}${b.unit}`));
+      if (b.more) tx.append(el('span', 'tag', `ほか ${b.more} 冊をまとめた`));
+      a.append(cv, tx); grid.append(a);
+    }
+    if (!shown.length) grid.append(el('div', '', items.length
+      ? `このページに、レビュー${MIN_REVIEWS}件以上の読み放題の本がありませんでした。「隠した本も出す」で全部出せます。`
+      : 'このページに読み放題の本がありませんでした。'));
   }
-  if (!shown.length) grid.append(el('div', '', 'このページに読み放題の本がありませんでした。'));
+  draw();
   const foot = el('div', 'foot');
   if (next) { const n = el('a', 'btn', '次のページ →'); n.href = next; foot.append(n, el('small', '', '開いたら、もう一度ブックマークの「📖 表紙で見る」を押してください。')); }
   const inner = el('div', 'in'); inner.append(head, grid, foot);
