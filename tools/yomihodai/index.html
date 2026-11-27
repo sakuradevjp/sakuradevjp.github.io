@@ -59,6 +59,7 @@
   .chips .opt { font-size:14px; padding:7px 14px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink2); }
   .chips .opt.on { border-color:var(--gold); color:var(--ink); background:color-mix(in srgb, var(--gold) 14%, var(--card)); font-weight:bold; }
   .chips .opt.on::before { content:'✓ '; color:var(--gold); }
+  .chips .opt:disabled { opacity:.4; cursor:not-allowed; text-decoration:line-through; }
 
   .keep { margin:20px 0 0; padding:12px 16px; max-width:720px; border-left:3px solid var(--gold); background:color-mix(in srgb, var(--gold) 9%, transparent); font-size:14px; line-height:1.8; }
   .keep .how { color:var(--ink2); font-size:13px; }
@@ -256,7 +257,8 @@ const st = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } 
 if (!SORTS.some(([k]) => k === st.sort)) st.sort = 'best';
 if (typeof st.f !== 'object' || !st.f) st.f = Object.fromEntries(FILTERS.map(([k,,, d]) => [k, d]));
 // その絞り込みが、そのジャンルで効くか（'auto' は決まり5の自動）
-const on = (k, node) => st.f[k] === 'auto' ? AUTO_FIRST.has(node) : !!st.f[k];
+const blocked = k => k === 'first' && !!st.f.recent;   // 決まり5：最近出た本だけと重ねると Amazon が0冊を返すので付けない
+const on = (k, node) => !blocked(k) && (st.f[k] === 'auto' ? AUTO_FIRST.has(node) : !!st.f[k]);
 if (!GENRES.some(([, n]) => n === st.g)) st.g = ALL;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 
@@ -277,9 +279,12 @@ function draw() {
   }));
   $('filters').replaceChildren(...FILTERS.map(([k, label]) => {
     const b = document.createElement('button'); b.className = 'opt' + (on(k, st.g) ? ' on' : ''); b.textContent = label;
+    b.disabled = blocked(k);
     b.onclick = () => { st.f[k] = !on(k, st.g); save(); draw(); }; return b;   // 押したら自動をやめ、押した通りにする
   }));
-  if (st.f.first === 'auto') { const n = document.createElement('span'); n.className = 'fnote'; n.textContent = '（シリーズの1巻だけは、マンガ・ラノベで自動で入ります）'; $('filters').append(n); }
+  const note = blocked('first') ? '（シリーズの1巻だけは、最近出た本だけと一緒には使えません）'
+    : st.f.first === 'auto' ? '（シリーズの1巻だけは、マンガ・ラノベで自動で入ります）' : '';
+  if (note) { const n = document.createElement('span'); n.className = 'fnote'; n.textContent = note; $('filters').append(n); }
   $('genres').replaceChildren(...GENRES.map(([label, node, sub], i) => {
     const b = document.createElement('button'); b.className = 'genre' + (st.g === node ? ' cur' : '');
     b.style.setProperty('--spine', SPINES[i % SPINES.length]);

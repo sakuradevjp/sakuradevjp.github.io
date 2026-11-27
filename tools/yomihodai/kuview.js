@@ -2,7 +2,7 @@
    ブックマーク（ブックマークレット）の中身。index.html がこのファイルを読んで「javascript:…」のリンクにする。
    今開いている Amazon の検索結果のページを、その場で描き直す。Amazon には何も取りに行かない。どこにも送らない。tag は付けない。*/
 (() => {
-  const VER = '1';   // 中身を変えたら上げる（古いブックマークか分かるように、一覧の上に出す）
+  const VER = '2';   // 中身を変えたら上げる（古いブックマークか分かるように、一覧の上に出す）
   if (location.hostname !== 'www.amazon.co.jp' || location.pathname !== '/s') { alert('Amazon の検索結果のページで押してください。'); return; }
   if (window.__kpsKu) { window.__kpsKu.show(); return; }   // 2回押した時は、描き直した一覧を出し直すだけ
 
@@ -22,14 +22,14 @@
   document.querySelectorAll('[data-component-type="s-search-result"]').forEach((r, i) => {
     const txt = r.innerText;
     if (r.querySelector('.puis-sponsored-label-text') || /^スポンサー/m.test(txt)) return;
-    if (!/Kindle\+会員特典/.test(txt)) return;
+    if (!/Kindle\+会員(?:特典|は無料)/.test(txt)) return;   // 会員でない・ログインしていない時は「Kindle+会員は無料」
     const h2 = r.querySelector('h2'), title = (h2?.getAttribute('aria-label') || h2?.innerText || '').trim();
     if (!title) return;
     const a = r.querySelector('a[href*="/dp/"]'), img = r.querySelector('img.s-image');
-    const ser = txt.match(/全\s*(\d+)\s*(?:巻|話)中第\s*(\d+)\s*(?:巻|話)\s*[:：]\s*([^|\n]+)/);   // 「全13巻中第2巻: …」「全65話中第35話: …」
+    const ser = txt.match(/全\s*(\d+)\s*(?:巻|話)(?:中|の)第\s*(\d+)\s*(?:巻|話)\s*[:：]\s*([^|\n]+)/);   // 「全13巻中第2巻: …」「全6巻の第1巻: …」「全65話中第35話: …」
     // 作者：「全19巻中第1巻: シリーズ | 作者 | 販売者:…」や「作者 | 販売者:… | 2024/11/7」の行から、シリーズ・販売者・日付を除いた最初の物
     const by = (txt.split('\n').find(l => l.includes('|')) || '').split('|').map(x => x.trim())
-      .filter(x => x && !/^販売者|^全\s*\d+\s*(?:巻|話)中|^\d{4}\/\d/.test(x))[0] || '';
+      .filter(x => x && !/^販売者|^全\s*\d+\s*(?:巻|話)(?:中|の)|^シリーズ[:：]|^\d{4}\/\d/.test(x))[0] || '';
     const t = fromTitle(title);
     // 一番大きい表紙：srcset の URL の中にもカンマがあるので、「, https:」の所でだけ区切る
     const srcset = (img?.getAttribute('srcset') || '').split(/,\s+(?=https?:)/).map(x => x.trim().split(/\s+/)[0]).filter(Boolean);
@@ -39,7 +39,7 @@
       star:(r.querySelector('[aria-label*="つ星のうち"]')?.getAttribute('aria-label') || '').match(/うち([\d.]+)/)?.[1] || '',
       cnt:(txt.match(/^\s*\(([\d,]+)\)\s*$/m) || [])[1] || '',
       rank:(txt.match(/ベストセラー\d+位[^\n]*/) || [''])[0],
-      total:ser ? +ser[1] : null, unit:/全\s*\d+\s*話中/.test(txt) ? '話' : '巻',
+      total:ser ? +ser[1] : null, unit:/全\s*\d+\s*話(?:中|の)/.test(txt) ? '話' : '巻',
       name:ser ? ser[3].trim() : t.name,
       vol:ser ? +ser[2] : (t.vol ?? 1),
     });
