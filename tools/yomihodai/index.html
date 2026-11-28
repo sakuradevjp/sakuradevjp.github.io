@@ -158,8 +158,8 @@
         <p>使えます。開くのは Amazon の普通の検索結果です。ただし、読み放題で読むには Kindle+ に入っている必要があります。</p></details>
       <details><summary>押すと何が開くのですか？ なぜ Amazon が新しいタブで開くのですか？</summary>
         <p>このページは、「Kindle+ 対象」などの条件を付けた Amazon の検索結果を開くだけの道具です。本の一覧は Amazon のページそのもので、このページが本の情報を取ってきたり保存したりはしていません。</p></details>
-      <details><summary>「シリーズの1巻だけ」とは何ですか？</summary>
-        <p>シリーズ物の1巻だけを出す Amazon の絞り込み「シリーズ第1巻」です。同じシリーズの 5巻・6巻…がずらっと並ぶのを避けられます。ただし、シリーズになっていない1冊だけの本も外れるので、最初はマンガとライトノベルの時だけ自動で入れています。押すと、自分で入れる・外すを決められます。</p></details>
+      <details><summary>「2巻以降を出さない」とは何ですか？</summary>
+        <p>シリーズ物は1巻だけを出し、2巻・3巻…は出しません。同じシリーズがずらっと並ぶのを避けられます。シリーズになっていない1冊だけの本は、そのまま出ます。「最近出た本だけ」とは一緒に使えません（Amazon で両方を付けると1冊も出ないため）。</p></details>
       <details><summary>読み放題でない本が混ざる・並びが「おすすめ」に戻るのですが</summary>
         <p>Amazon が絞り込みの指定を変えた可能性があります。気付き次第、直します。</p></details>
       <details><summary>スマホでも使えますか？</summary>
@@ -190,11 +190,10 @@ const SORTS = [
   ['review', '評価の高い順', 'review-rank'],
 ];
 const FILTERS = [
-  ['first',  'シリーズの1巻だけ',      'p_n_feature_twenty-six_browse-bin:26273855051', 'auto'],   // twenty-six はハイフン（下線だと Amazon が無視する）
+  ['first',  '2巻以降を出さない',      'p_n_feature_twenty-six_browse-bin:26273855051|26273856051', true],   // 決まり5：シリーズ第1巻｜シリーズに含まれていない。twenty-six はハイフン（下線だと Amazon が無視する）
   ['recent', '最近出た本だけ（30日）', 'p_n_date:2275274051', false],
 ];
 const ALL = 2275256051;
-const AUTO_FIRST = new Set([2293143051, 2410280051]);   // 決まり5：自動の間「シリーズの1巻だけ」を入れるジャンル（マンガ・ライトノベル。マンガの小分類も）
 const GENRES = [
   ['すべて', ALL, 'Kindle本 全部'], ['マンガ', 2293143051], ['ライトノベル', 2410280051],
   ['小説', 2292699051, '文学・評論'], ['ノンフィクション', 2291791051], ['ビジネス・経済', 2291905051],
@@ -310,14 +309,15 @@ const KEY = 'kps:v2';   // v1 は「シリーズの1巻だけ」を常に入れ�
 const st = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 if (!SORTS.some(([k]) => k === st.sort)) st.sort = 'best';
 if (typeof st.f !== 'object' || !st.f) st.f = Object.fromEntries(FILTERS.map(([k,,, d]) => [k, d]));
+if (st.f.first === 'auto') st.f.first = true;   // 前の形（マンガ・ラノベだけ自動）で覚えていた物は「入れる」にする
 if (!SUBS[st.p]) st.p = null;
 if (!TOPLABEL[st.gp]) st.gp = null;
 const known = (g, gp) => gp ? (g === gp || SUBS[gp]?.some(([, n]) => n === g)) : !!TOPLABEL[g];
 if (!known(st.g, st.gp)) { st.g = ALL; st.gp = null; }
-// その絞り込みが、その分類で効くか（'auto' は決まり5の自動。小分類は、押したジャンル gp で決める）
+// その絞り込みが効くか
 const blocked = k => k === 'first' && !!st.f.recent;   // 決まり5：最近出た本だけと重ねると Amazon が0冊を返すので付けない
 let flash = '';   // 片方を外した時の一言（次に絞り込みを押すまで出す）
-const on = (k, node, gp) => !blocked(k) && (st.f[k] === 'auto' ? AUTO_FIRST.has(gp || node) : !!st.f[k]);
+const on = (k, node, gp) => !blocked(k) && !!st.f[k];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 
 function url(node, word, plain, gp) {   // plain：検索の欄から探す時（決まり3）は絞り込みを付けない
@@ -352,17 +352,17 @@ function draw() {
     const b = document.createElement('button'); b.className = 'opt' + (on(k, ...here) ? ' on' : ''); b.textContent = label;
     b.onclick = () => {   // 押したら自動をやめ、押した通りにする
       flash = '';
-      if (k === 'first' && blocked('first')) {   // 決まり5：どちらか一方だけ。1巻だけを入れたら、最近出た本だけを外す
-        st.f.first = true; st.f.recent = false; flash = '最近出た本だけを外しました（1巻だけとは一緒に使えません）';
+      if (k === 'first' && blocked('first')) {   // 決まり5：どちらか一方だけ。2巻以降を出さないを入れたら、最近出た本だけを外す
+        st.f.first = true; st.f.recent = false; flash = '最近出た本だけを外しました（2巻以降を出さないとは一緒に使えません）';
       } else {
         const wasFirst = on('first', ...here);
         st.f[k] = !on(k, ...here);
-        if (k === 'recent' && st.f.recent && wasFirst) flash = '1巻だけを外しました（最近出た本だけとは一緒に使えません）';
+        if (k === 'recent' && st.f.recent && wasFirst) flash = '2巻以降を出さないを外しました（最近出た本だけとは一緒に使えません）';
       }
       save(); draw();
     }; return b;
   }));
-  const note = flash || (st.f.first === 'auto' && !blocked('first') ? 'シリーズの1巻だけは、マンガ・ラノベで自動で入ります' : '');
+  const note = flash;
   $('fnote').textContent = note;
   if (!st.p) {   // ジャンルの並び
     $('genres').replaceChildren(...GENRES.map(([name, node, sub], i) => SUBS[node]
