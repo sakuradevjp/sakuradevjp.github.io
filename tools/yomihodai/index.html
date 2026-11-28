@@ -84,6 +84,10 @@
 
   /* ブックマーク */
 
+  .crumb { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; margin:0 0 12px; }
+  .crumb button { font-size:15px; font-weight:bold; padding:8px 18px; border-radius:999px; background:var(--brand); color:#fff; }
+  .crumb button:hover { background:var(--brand2); }
+  .crumb span { font-family:var(--serif); font-size:17px; font-weight:bold; }
   .cnow { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:0 0 14px; padding-top:14px; border-top:1px dashed var(--line); font-size:14px; }
   .cnow span { font-size:12px; color:var(--ink2); font-weight:bold; letter-spacing:.12em; }
   .cnow b { font-weight:bold; }
@@ -148,6 +152,7 @@
       <div class="cond"><h2>絞り込み</h2><div class="chips" id="filters"></div><p class="fnote" id="fnote"></p></div>
     </div>
     <p class="cnow"><span>押すと開く条件</span><b id="cnow"></b></p>
+    <div class="crumb" id="crumb" hidden><button type="button" id="backTop">‹ ジャンルの一覧へ戻る</button><span id="crumbName"></span></div>
     <div class="genres" id="genres"></div>
   </section>
 
@@ -310,7 +315,7 @@ const st = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } 
 if (!SORTS.some(([k]) => k === st.sort)) st.sort = 'best';
 if (typeof st.f !== 'object' || !st.f) st.f = Object.fromEntries(FILTERS.map(([k,,, d]) => [k, d]));
 if (st.f.first === 'auto') st.f.first = true;   // 前の形（マンガ・ラノベだけ自動）で覚えていた物は「入れる」にする
-if (!SUBS[st.p]) st.p = null;
+st.p = null;   // 決まり2：開き直した時は、いつもジャンルの並びから
 if (!TOPLABEL[st.gp]) st.gp = null;
 const known = (g, gp) => gp ? (g === gp || SUBS[gp]?.some(([, n]) => n === g)) : !!TOPLABEL[g];
 if (!known(st.g, st.gp)) { st.g = ALL; st.gp = null; }
@@ -367,25 +372,31 @@ function draw() {
   if (!st.p) {   // ジャンルの並び
     $('genres').replaceChildren(...GENRES.map(([name, node, sub], i) => SUBS[node]
       ? tile({ name, sub, icon:ICONS[name], spine:SPINES[i % SPINES.length], cur:(st.gp || st.g) === node, more:true,
-               onclick:() => { st.p = node; save(); draw(); showTop(); } })
+               onclick:() => enter(node) })
       : tile({ name, sub, icon:ICONS[name], spine:SPINES[i % SPINES.length], cur:st.g === node && !st.gp,
                hover:[node, null], onclick:() => pick(node, null) })));
   } else {       // そのジャンルの小分類（決まり2）
     const p = st.p, name = TOPLABEL[p], spine = spineOf(p);
     $('genres').replaceChildren(
-      tile({ name:'‹ ジャンルの一覧へ', spine:'var(--line)', onclick:() => { st.p = null; save(); draw(); showTop(); } }),
       ...(NO_ALL.has(p) ? [] : [tile({ name:name + ' 全部', icon:ICONS[name], spine, cur:st.g === p && st.gp === p, hover:[p, p], onclick:() => pick(p, p) })]),
       ...SUBS[p].map(([sub, node]) => tile({ name:sub, spine, cur:st.g === node && st.gp === p, hover:[node, p], onclick:() => pick(node, p) })));
   }
+  $('crumb').hidden = !st.p;
+  $('crumbName').textContent = st.p ? TOPLABEL[st.p] + ' の小分類' : '';
   showCond(st.g, st.gp);
 }
 // 入れ替えた時、ボタンの並びの頭が画面の上に隠れていたら見える所まで戻す
+// 決まり2：小分類に入る・戻る。ブラウザの「戻る」でもジャンルの並びに戻れるように、入る時に履歴を1つ積む
+function enter(node) { st.p = node; save(); history.pushState({ kpsSub:node }, ''); draw(); showTop(); }
+function leave() { if (history.state?.kpsSub) history.back(); else { st.p = null; save(); draw(); showTop(); } }
+window.addEventListener('popstate', e => { st.p = e.state?.kpsSub || null; save(); draw(); showTop(); });
 function showTop() { const c = document.querySelector('.cnow'); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({ block:'start' }); }
 // 決まり18：押すと開く条件（例「小説・ミステリー… ／ 売れている順 ／ Kindle+ 対象」）
 function showCond(node, gp) {
   const f = ['Kindle+ 対象', ...FILTERS.filter(([k]) => on(k, node, gp)).map(([, l]) => l)].join('・');
   $('cnow').textContent = [label(node, gp), SORTS.find(([k]) => k === st.sort)[1], f].join(' ／ ');
 }
+$('backTop').onclick = leave;
 $('q').onsubmit = e => { e.preventDefault(); open(ALL, $('word').value.trim(), true); };   // 決まり3：いつも全部のジャンルから・絞り込みなし
 draw();
 
