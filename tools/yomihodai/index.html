@@ -129,7 +129,7 @@
     <p class="kicker">Kindle+（旧Kindle Unlimited）の本を、売れている順・新しい順で</p>
 
     <form id="q">
-      <input type="search" id="word" placeholder="書名・作者・テーマで探す" autocomplete="off" enterkeyhint="search" aria-label="言葉で探す">
+      <input type="search" id="word" placeholder="書名・作者・テーマで探す（全部のジャンルから）" autocomplete="off" enterkeyhint="search" aria-label="言葉で探す">
       <button class="go">探す</button>
     </form>
 
@@ -232,14 +232,14 @@ const on = (k, node) => !blocked(k) && (st.f[k] === 'auto' ? AUTO_FIRST.has(node
 if (!GENRES.some(([, n]) => n === st.g)) st.g = ALL;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 
-function url(node, word) {
-  const rh = ['n:' + node, KU, ...FILTERS.filter(([k]) => on(k, node)).map(([,, v]) => v)].join(',');
+function url(node, word, plain) {   // plain：検索の欄から探す時（決まり3）は絞り込みを付けない
+  const rh = ['n:' + node, KU, ...(plain ? [] : FILTERS.filter(([k]) => on(k, node)).map(([,, v]) => v))].join(',');
   const s = SORTS.find(([k]) => k === st.sort)[2];
   return 'https://www.amazon.co.jp/s?i=digital-text&rh=' + encodeURIComponent(rh) + '&s=' + s
     + (word ? '&k=' + encodeURIComponent(word) : '')
     + (TAG ? '&tag=' + encodeURIComponent(TAG) : '');   // 決まり7：このページから開く検索結果だけに付ける
 }
-const open = (node, word) => window.open(url(node, word), '_blank', 'noopener');
+const open = (node, word, plain) => window.open(url(node, word, plain), '_blank', 'noopener');
 
 const $ = id => document.getElementById(id);
 function draw() {
@@ -284,7 +284,7 @@ function showCond(node) {
   $('cnow').textContent = [g + (w ? `（「${w}」で）` : ''), SORTS.find(([k]) => k === st.sort)[1], f].join(' ／ ');
 }
 $('word').oninput = () => showCond(st.g);
-$('q').onsubmit = e => { e.preventDefault(); open(st.g, $('word').value.trim()); };   // 決まり3
+$('q').onsubmit = e => { e.preventDefault(); open(ALL, $('word').value.trim(), true); };   // 決まり3：いつも全部のジャンルから・絞り込みなし
 draw();
 
 // 「☆ ブックマークする」（決まり16）：スマホは共有の画面、PC はキーの案内。ブックマークそのものはページから足せない
