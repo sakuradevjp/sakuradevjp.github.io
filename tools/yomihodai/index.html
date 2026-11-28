@@ -82,16 +82,6 @@
   .genre small { display:block; font-size:11px; color:var(--ink2); margin-top:2px; }
 
   /* ブックマーク */
-  .feature { display:grid; grid-template-columns:1fr 200px; gap:32px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:28px; box-shadow:var(--shadow); }
-  .feature p { margin:0 0 10px; line-height:1.9; font-size:14.5px; color:var(--ink2); }
-  .feature ol { margin:0 0 16px; padding-left:1.4em; line-height:1.9; font-size:14.5px; }
-  .bm { display:inline-block; padding:10px 22px; border-radius:999px; background:var(--gold); color:#fff; font-weight:bold; text-decoration:none; cursor:grab; letter-spacing:.06em; }
-  #bmVer { font-size:12px; color:var(--ink2); margin-left:10px; }
-  .mini { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; transform:rotate(-3deg); }
-  .mini i { aspect-ratio:2/3; border-radius:3px; box-shadow:0 3px 8px rgba(0,0,0,.18); }
-  .mini i:nth-child(1) { background:linear-gradient(160deg,#2b5a4f,#1d3b34); } .mini i:nth-child(2) { background:linear-gradient(160deg,#c98a3a,#9a5f20); }
-  .mini i:nth-child(3) { background:linear-gradient(160deg,#8b3a3a,#5e2424); } .mini i:nth-child(4) { background:linear-gradient(160deg,#3a4f7a,#25334f); }
-  .mini i:nth-child(5) { background:linear-gradient(160deg,#d8c6a3,#b39d74); } .mini i:nth-child(6) { background:linear-gradient(160deg,#5b6b3a,#3c4826); }
 
   .cnow { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:0 0 14px; padding-top:14px; border-top:1px dashed var(--line); font-size:14px; }
   .cnow span { font-size:12px; color:var(--ink2); font-weight:bold; letter-spacing:.12em; }
@@ -121,7 +111,6 @@
     .genre { min-height:62px; padding:10px 10px 10px 16px; gap:8px; }
     .genre .ic { display:none; }
     .genre b { font-size:14.5px; letter-spacing:0; }
-    .pcOnly { display:none; }
   }
 </style>
 <script src="config.js"></script>
@@ -161,21 +150,6 @@
     <div class="genres" id="genres"></div>
   </section>
 
-  <section class="pcOnly">
-    <div class="sh"><h2>表紙で見る</h2><span>PC のブラウザ用ブックマーク</span></div>
-    <div class="feature">
-      <div>
-        <p>開いた Amazon の一覧を、表紙の大きいタイルに描き直します。同じシリーズの 2巻・3巻…は一番若い巻1冊にまとめ、広告と下の方のおすすめは出しません。<b>レビューが50件未満の本は隠します</b>（★が高くても件数が少ないと当てにならないので。ボタンで全部出すこともできます）。開いているページを並べ直すだけで、どこにも何も送りません。</p>
-        <ol>
-          <li>下のボタンを、ブラウザのブックマークバーへ<b>ドラッグ</b>して置く（出ていなければ Ctrl+Shift+B）</li>
-          <li>Amazon の一覧が開いたら、そのブックマークを押す</li>
-        </ol>
-        <a id="bm" class="bm" href="#" title="押さずに、ブックマークバーへドラッグしてください">📖 表紙で見る</a><span id="bmVer"></span>
-      </div>
-      <div class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    </div>
-  </section>
-
   <section>
     <div class="sh"><h2>よくある質問</h2></div>
     <div class="faq">
@@ -185,12 +159,10 @@
         <p>このページは、「Kindle+ 対象」などの条件を付けた Amazon の検索結果を開くだけの道具です。本の一覧は Amazon のページそのもので、このページが本の情報を取ってきたり保存したりはしていません。</p></details>
       <details><summary>「シリーズの1巻だけ」とは何ですか？</summary>
         <p>シリーズ物の1巻だけを出す Amazon の絞り込み「シリーズ第1巻」です。同じシリーズの 5巻・6巻…がずらっと並ぶのを避けられます。ただし、シリーズになっていない1冊だけの本も外れるので、最初はマンガとライトノベルの時だけ自動で入れています。押すと、自分で入れる・外すを決められます。</p></details>
-      <details><summary>「★4 以上」なのに、レビューが数件しかない本が出てきます</summary>
-        <p>Amazon の「★4 以上」は★の平均だけを見ていて、レビューの件数は見ていません。Amazon の検索には件数で絞る方法がありません。PC なら「表紙で見る」で、レビュー50件未満の本を隠せます。</p></details>
       <details><summary>読み放題でない本が混ざる・並びが「おすすめ」に戻るのですが</summary>
         <p>Amazon が絞り込みの指定を変えた可能性があります。気付き次第、直します。</p></details>
       <details><summary>スマホでも使えますか？</summary>
-        <p>使えます。Amazon のアプリが入っていると、アプリが開くことがあります。「表紙で見る」は PC のブラウザだけです。</p></details>
+        <p>使えます。Amazon のアプリが入っていると、アプリが開くことがあります。</p></details>
       <details><summary>誰が作っているのですか？</summary>
         <p>個人が作った道具で、Amazon の公式ページではありません。選んだ並べ方・絞り込み・ジャンルは、このブラウザの中にだけ覚え、どこにも送りません。</p></details>
     </div>
@@ -219,7 +191,6 @@ const SORTS = [
 const FILTERS = [
   ['first',  'シリーズの1巻だけ',      'p_n_feature_twenty-six_browse-bin:26273855051', 'auto'],   // twenty-six はハイフン（下線だと Amazon が無視する）
   ['recent', '最近出た本だけ（30日）', 'p_n_date:2275274051', false],
-  ['star4',  '★4 以上',                'p_72:2275269051', false],
 ];
 const ALL = 2275256051;
 const AUTO_FIRST = new Set([2293143051, 2410280051]);   // 決まり5：自動の間「シリーズの1巻だけ」を入れるジャンル（マンガ・ライトノベル）
@@ -332,13 +303,6 @@ $('bmk').onclick = async () => {
   keyTip();
 };
 
-// ブックマーク「📖 表紙で見る」（決まり9）：kuview.js の中身を javascript: のリンクにする。tag は付けない
-fetch('kuview.js').then(r => r.text()).then(code => {
-  const bm = $('bm');
-  bm.href = 'javascript:' + encodeURIComponent(code.replace(/^\/\*[\s\S]*?\*\/\s*/, ''));
-  bm.onclick = e => { e.preventDefault(); alert('押さずに、ブックマークバーへドラッグして置いてください。Amazon の検索結果で押すと使えます。'); };
-  $('bmVer').textContent = '版 ' + (code.match(/VER = '(\d+)'/) || [])[1];
-}).catch(() => { $('bmVer').textContent = '（中身を読めませんでした）'; });
 </script>
 </body>
 </html>
