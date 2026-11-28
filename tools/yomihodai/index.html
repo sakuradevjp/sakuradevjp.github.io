@@ -270,20 +270,18 @@ function draw() {
     const tx = document.createElement('span'); const nm = document.createElement('b'); nm.textContent = label; tx.append(nm);
     if (sub) { const s = document.createElement('small'); s.textContent = sub; tx.append(s); }
     b.append(ic, tx);
-    b.title = '言葉で探す時も、このジャンルの中を探します';
     b.onmouseenter = b.onfocus = () => showCond(node);   // 決まり18：乗せたジャンルの条件に変える
     b.onmouseleave = b.onblur = () => showCond(st.g);
-    b.onclick = () => { st.g = node; save(); draw(); open(node, $('word').value.trim()); }; return b;
+    b.onclick = () => { st.g = node; save(); draw(); open(node, ''); }; return b;   // 決まり2：検索の欄の言葉は使わない
   }));
   showCond(st.g);
 }
 // 決まり18：押すと開く条件（例「小説 ／ 売れている順 ／ Kindle+ 対象」）
 function showCond(node) {
-  const g = GENRES.find(([, n]) => n === node)[0], w = $('word').value.trim();
+  const g = GENRES.find(([, n]) => n === node)[0];
   const f = ['Kindle+ 対象', ...FILTERS.filter(([k]) => on(k, node)).map(([, label]) => label)].join('・');
-  $('cnow').textContent = [g + (w ? `（「${w}」で）` : ''), SORTS.find(([k]) => k === st.sort)[1], f].join(' ／ ');
+  $('cnow').textContent = [g, SORTS.find(([k]) => k === st.sort)[1], f].join(' ／ ');
 }
-$('word').oninput = () => showCond(st.g);
 $('q').onsubmit = e => { e.preventDefault(); open(ALL, $('word').value.trim(), true); };   // 決まり3：いつも全部のジャンルから・絞り込みなし
 draw();
 
