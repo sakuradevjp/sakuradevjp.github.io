@@ -97,6 +97,7 @@
   .faq summary::-webkit-details-marker { display:none; }
   .faq summary::before { content:'＋'; color:var(--gold); flex:none; }
   .faq details[open] summary::before { content:'－'; }
+  .faq ul { margin:-8px 0 16px 26px; padding-left:1.2em; font-size:14px; line-height:1.9; color:var(--ink2); }
   .faq p { margin:0 0 16px 26px; font-size:14px; line-height:1.9; color:var(--ink2); }
 
   footer { margin-top:48px; background:var(--brand); color:#d9cfbd; font-size:12.5px; line-height:1.9; }
@@ -163,6 +164,15 @@
         <p>使えます。開くのは Amazon の普通の検索結果です。ただし、読み放題で読むには Kindle+ に入っている必要があります。</p></details>
       <details><summary>押すと何が開くのですか？ なぜ Amazon が新しいタブで開くのですか？</summary>
         <p>このページは、「Kindle+ 対象」などの条件を付けた Amazon の検索結果を開くだけの道具です。本の一覧は Amazon のページそのもので、このページが本の情報を取ってきたり保存したりはしていません。</p></details>
+      <details><summary>Amazon で探すのと何が違うのですか？</summary>
+        <p>出てくる本は Amazon の検索と同じです（Amazon の検索結果そのものを開きます）。違うのは手間です。</p>
+        <ul>
+          <li>「Kindle+ 対象」と「売れている順」などを、毎回選び直さずに一回で開けます。</li>
+          <li>「2巻以降を出さない」（シリーズの1巻と、シリーズでない1冊だけの本を両方出す）は、Amazon の画面ではどちらか一方しか選べません。</li>
+          <li>ジャンルと小分類を一つの画面で選べます。</li>
+          <li>選んだ並べ方と絞り込みを、このブラウザが覚えています。</li>
+          <li>Amazon で1冊も出なくなる組み合わせ（「2巻以降を出さない」と「最近出た本だけ」）は、選べないようにしています。</li>
+        </ul></details>
       <details><summary>「2巻以降を出さない」とは何ですか？</summary>
         <p>シリーズ物は1巻だけを出し、2巻・3巻…は出しません。同じシリーズがずらっと並ぶのを避けられます。シリーズになっていない1冊だけの本は、そのまま出ます。「最近出た本だけ」とは一緒に使えません（Amazon で両方を付けると1冊も出ないため）。</p></details>
       <details><summary>読み放題でない本が混ざる・並びが「おすすめ」に戻るのですが</summary>
